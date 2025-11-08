@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>مراجعة تفاعلية</title>
+  <style>
+    :root{
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --accent:#0f766e;
+      --accent-dark:#065f57;
+    }
+    body{
+      margin:0;
+      font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Arial", sans-serif;
+      background:linear-gradient(180deg,#f0fdf4 0%, #f8fafc 100%);
+      color:#042f2e;
+      display:flex;
+      min-height:100vh;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      box-sizing:border-box;
+    }
+    .container{
+      width:100%;
+      max-width:900px;
+      background:var(--card);
+      border-radius:14px;
+      box-shadow:0 10px 30px rgba(2,6,23,0.08);
+      padding:22px;
+    }
+    h1{margin:0 0 12px;font-size:20px;text-align:center;color:var(--accent-dark)}
+    .meta{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+    .meta .pill{background:#e6fffb;color:var(--accent-dark);padding:6px 10px;border-radius:999px;font-weight:600}
+    .question-box{margin-bottom:18px;padding:14px;border-radius:12px;border:1px solid #e6f0ef;background:#fbfffe}
+    .qtext{font-weight:700;margin-bottom:10px}
+    .options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+    .opt{
+      background:#fff;border:1px solid #e6eef0;padding:10px;border-radius:10px;
+      cursor:pointer;user-select:none;transition:all .18s;
+    }
+    .opt:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(2,6,23,0.06)}
+    .opt.correct{border-color:#06b6a4;background:#ecfdf5}
+    .opt.wrong{border-color:#fb7185;background:#fff1f2}
+    .controls{display:flex;gap:8px;justify-content:center;margin-top:16px}
+    .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+    .btn.secondary{background:#e6f0ef;color:var(--accent-dark)}
+    .status{
+      margin-top:10px;text-align:center;font-size:28px;height:36px;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+    }
+    .big-feedback{font-size:36px;transition:all .35s;}
+    .clap{color:#059669}
+    .boo{color:#dc2626}
+    .score{margin-top:12px;text-align:center;font-weight:800}
+    .footer-text{margin-top:12px;text-align:center;font-weight:600;color:#065f57}
+    footer{margin-top:14px;text-align:center;color:#6b7280;font-size:13px}
+    @media (max-width:560px){
+      .options{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <h1>مراجعة تفاعلية — أول وحدتين (كفايات 2‑1)</h1>
+    <div class="meta">
+      <div class="pill">أسئلة اختيار من متعدد</div>
+      <div class="pill">عدد الأسئلة: 30</div>
+    </div>
+
+    <div id="quiz"></div>
+
+    <div class="controls">
+      <button id="prev" class="btn secondary">السابق</button>
+      <button id="next" class="btn">التالي</button>
+      <button id="showScore" class="btn secondary">ارفع نتيجتي</button>
+    </div>
+
+    <div class="status" aria-live="polite">
+      <div id="feedback" class="big-feedback"></div>
+    </div>
+
+    <div class="score" id="scoreText">درجة: 0 / 0</div>
+    <div class="footer-text">إيلان محمد البلوي 2/7</div>
+
+    <footer>صُمم للمذاكرة — ادخلي الإجابة واضغطي على الاختيار</footer>
+  </div>
+
+  <script>
+    const questions = [
+      // نفس مصفوفة الأسئلة اللي أرسلناها قبل
+      {q:"1) في الجملة: زار المعلمُ الطالبَ خالدًا، كلمة خالدًا هي:", opts:["بدل من كلّ","بدل تامّ","بدل بعضيّ","بدل أشبه به"], correct:1},
+      {q:"2) في الجملة: أحبّ محمدٌ وعليّ العلمَ، العلاقة بين “محمدٌ” و“عليّ” هي:", opts:["عطف","بدل","نعت","توكيد"], correct:0},
+      {q:"3) في الجملة: الكتابُ نفسهُ مفيدٌ للدارسين، كلمة “نفسهُ” تعتبر:", opts:["بدل","توكيد لفظي","نعت","بدل بعضيّ"], correct:1},
+      {q:"4) أيٌّ من الجمل التالية تحتوي على نعت؟", opts:["قرأ الطالبُ المجتهدُ الدرسَ.","جلس الطالبُ وعليٌ في الصفّ.","كتب المعلمُ الدرسَ.","جاء الضيفُ محمدٌ."], correct:0},
+      {q:"5) ما نوع التابع في الجملة: يا طالبُ اجتهد؟", opts:["بدل","نعت","منادى","توكيد"], correct:2},
+      {q:"6) في الجملة: ما اجتهدَ إلا الطالبُ المجتهدُ، أداة “إلا” تُستخدم لـ:", opts:["بدل","استثناء","عطف","نعت"], correct:1},
+      {q:"7) في الجملة: جاء أحمدٌ وأخوهُ مسرورين، كلمة “أخوهُ” تُعرب كـ:", opts:["عطف مرفوع","بدل منصوب","بدل من كلّ","بدل تامّ"], correct:0},
+      {q:"8) في الجملة: الأستاذُ نفسهُ شرح الدرسَ، كلمة “نفسهُ” هي:", opts:["بدل تامّ","بدل بعضيّ","توكيد لفظي","عطف"], correct:2},
+      {q:"9) اختر الجملة التي تحتوي عطفاً صحيحاً:", opts:["حضر الطالبُ و المعلمُ.","حضر الطالبُ المعلمُ.","حضر الطالبُ أو المعلمُ.","حضر الطالبُ ثم المعلمُ."], correct:0},
+      {q:"10) في الجملة: زارت الطالبةُ والدةَ صديقتها، كلمة “والدةَ” هي:", opts:["بدل","نعت","عطف","منادى"], correct:1},
+      {q:"11) المنادى في الجملة: يا معلمةُ، انتبهي للطلاب هو:", opts:["معلمة","انتبهي","الطلاب","يا"], correct:0},
+      {q:"12) الجملة التي تحتوي توكيد لفظي هي:", opts:["الطالبُ نفسهُ حضر.","حضر الطالبُ.","جاء المعلمُ.","قرأ الطالبُ الدرسَ."], correct:0},
+      {q:"13) في الجملة: أحبّ العلمَ والعملَ، كلمة “والعملَ” هي:", opts:["بدل","نعت","عطف","توكيد"], correct:2},
+      {q:"14) في الجملة: ما حضرَ إلا الطالبُ المجتهد، كلمة “المجتهد” هي:", opts:["نعت","بدل","توكيد","منادى"], correct:0},
+      {q:"15) اختر الجملة التي تحتوي على بدل تامّ:", opts:["زار الطالبَ خالدًا.","قرأ الطالبُ الدرسَ.","حضر المعلمُ.","ذهب الطالبُ إلى المدرسة."], correct:0},
+      {q:"16) الألف المتطرفة تُكتب على شكل (ى) إذا كان قبلها:", opts:["ياء","ألف","كسرة","ضمة"], correct:0},
+      {q:"17) الكلمة الصحيحة هي:", opts:["دعى","دعا"], correct:1},
+      {q:"18) في كلمة يسعى الألف المتطرفة تُكتب:", opts:["ا","ى","ة","و"], correct:1},
+      {q:"19) الوصل يُستخدم في:", opts:["كتابة الجمل الطويلة فقط","ربط الكلمة بما بعدها دون فاصل","فصل الجمل دائمًا","حذف الحروف الزائدة"], correct:1},
+      {q:"20) الكلمة التي فيها زيادة إملائية هي:", opts:["هذا","أولئك","بيت","نحن"], correct:1},
+      {q:"21) الكلمة التي فيها حذف هي:", opts:["مائة","ذهب","لكن","إنّ"], correct:0},
+      {q:"22) تُكتب كلمة الهدى بالألف المتطرفة على شكل:", opts:["ا","ى"], correct:1},
+      {q:"23) الصواب في الجملة هو:", opts:["ذهب الا طالب إلى الفصل.","ذهب الطالب إلى الفصل.","ذهب الطالب الى الفصل.","ذهب الطالب الى الفصل."], correct:1},
+      {q:"24) أي من الكلمات التالية تحتوي ألفًا متطرفة؟", opts:["مَساء","بيت","قلم","كتاب"], correct:0},
+      {q:"25) اختر الكلمة الصحيحة:", opts:["قُرَى","قرى","قرأ","قرا"], correct:0},
+      {q:"26) أي من الجمل التالية تحتوي على حذف إملائي؟", opts:["رجعنا إلى المدرسة.","رجعنا إلى المدرسه.","رجعنا إلى المدرسةُ.","رجعنا إلى المدرسهُ."], correct:0},
+      {q:"27) اختر الجملة الصحيحة:", opts:["يسعى الطالبُ للنجاحِ.","يسعى الطالبُ للنجاح.","يسعى الطالب للنجاحِ.","يسعى الطالب للنجاح."], correct:0},
+      {q:"28) أي من الكلمات التالية تحتوي على وصل؟", opts:["ابراهيم","محمد","الهدى","كتاب"], correct:2},
+      {q:"29) في الجملة: كتبَ الطالبُ الدرسَ ثمّ عادَ إلى بيته، “ثمّ” تُكتب:", opts:["وصل","فصل","زيادة","حذف"], correct:1},
+      {q:"30) أي من الكلمات التالية فيها توكيد لفظي؟", opts:["نفسه","الطالب","المعلم","الكتاب"], correct:0}
+    ];
+
+    let current = 0;
+    let score = 0;
+    const total = questions.length;
+    const quizEl = document.getElementById('quiz');
+    const feedbackEl = document.getElementById('feedback');
+    const scoreText = document.getElementById('scoreText');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const showBtn = document.getElementById('showScore');
+
+    function renderQuestion(i){
+      const item = questions[i];
+      quizEl.innerHTML = '';
+      const qBox = document.createElement('div');
+      qBox.className = 'question-box';
+      const qText = document.createElement('div');
+      qText.className = 'qtext';
+      qText.textContent = item.q;
+      qBox.appendChild(qText);
+
+      const opts = document.createElement('div');
+      opts.className = 'options';
+      item.opts.forEach((opt, idx)=>{
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.type = 'button';
+        b.innerHTML = `<span style="font-weight:700;margin-left:8px">${String.fromCharCode(65+idx)})</span> ${opt}`;
+        b.onclick = ()=> selectAnswer(i, idx, b);
+        opts.appendChild(b);
+      });
+      qBox.appendChild(opts);
+      quizEl.appendChild(qBox);
+
+      scoreText.textContent = `درجة: ${score} / ${total}`;
+    }
+
+    function selectAnswer(qIndex, choiceIndex, btnEl){
+      const q = questions[qIndex];
+      const optsButtons = btnEl.parentElement.querySelectorAll('.opt');
+      optsButtons.forEach(b => b.disabled = true);
+
+      const correctIndex = q.correct;
+      if (choiceIndex === correctIndex){
+        score++;
+        btnEl.classList.add('correct');
+        showFeedback(true);
+      } else {
+        btnEl.classList.add('wrong');
+        optsButtons[correctIndex].classList.add('correct');
+        showFeedback(false);
+      }
+      scoreText.textContent = `درجة: ${score} / ${total}`;
+    }
+
+    function showFeedback(isCorrect){
+      feedbackEl.className = 'big-feedback show';
+      if (isCorrect){
+        feedbackEl.innerHTML = `<span class="clap">ممتاز! 🎉</span>`;
+      } else {
+        feedbackEl.innerHTML = `<span class="boo">سيء! 😕</span>`;
+      }
+    }
+
+    prevBtn.onclick = ()=>{
+      if (current === 0) return;
+      current--;
+      renderQuestion(current);
+    };
+    nextBtn.onclick = ()=>{
+      if (current < total - 1){
+        current++;
+        renderQuestion(current);
+      } else {
+        alert(`انتهت المراجعة! درجتك: ${score} / ${total}`);
+      }
+    };
+    showBtn.onclick = ()=>{
+      alert(`نتيجتك الحالية: ${score} من ${total}`);
+    };
+
+    renderQuestion(current);
+  </script>
+</body>
+</html>
